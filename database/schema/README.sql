@@ -1,0 +1,8 @@
+-- Canonical Schema Reference for DepGraph (mirrors database/migrations/001_initial_schema.sql)
+-- Apply versioned migrations from database/migrations/ in order rather than running ad-hoc dashboard edits.
+-- Tables:
+--   1. public.profiles      (id -> auth.users.id, display_name, created_at, updated_at)
+--   2. public.projects      (id, user_id -> auth.users.id, name, description, is_sample, created_at, updated_at)
+--   3. public.modules       (id, project_id -> projects.id, name, description, duration, status, position_x, position_y, created_at, updated_at)
+--   4. public.dependencies  (id, project_id -> projects.id, source_module_id, target_module_id, created_at)
+--   5. public.simulations   (id, project_id -> projects.id, status, started_at, completed_at, results, created_at)

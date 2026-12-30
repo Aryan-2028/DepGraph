@@ -1,0 +1,17 @@
+-- ============================================================================
+-- Sample Project Seed Template (Reference SQL)
+-- Note: Replace :TARGET_USER_ID with an authenticated user's UUID when seeding
+-- manually in SQL, or use the backend sample project provisioning endpoint in Stage 2.
+-- ============================================================================
+
+-- Example structure of the DepGraph Sample Microservice Build Graph:
+-- Modules:
+--   1. shared-types   (duration: 2s)
+--   2. core-utils     (duration: 3s)
+--   3. auth-sdk       (duration: 4s) -> depends on shared-types, core-utils
+--   4. db-client      (duration: 5s) -> depends on shared-types, core-utils
+--   5. api-gateway    (duration: 6s) -> depends on auth-sdk, db-client
+--   6. worker-queue   (duration: 3s) -> depends on db-client
+--   7. web-frontend   (duration: 7s) -> depends on shared-types, api-gateway
+--
+-- Critical Path: shared-types (2) -> db-client (5) -> api-gateway (6) -> web-frontend (7) = 20s
