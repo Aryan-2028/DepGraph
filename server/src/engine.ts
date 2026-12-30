@@ -13,3 +13,4 @@ export * from './algorithms/cycle-detection/CycleDetector.js';
 export * from './algorithms/analysis/ImpactAnalyzer.js';
 export * from './algorithms/analysis/CriticalPath.js';
 export * from './algorithms/analysis/BuildScheduler.js';
+export * from './simulator/BuildSimulator.js';

@@ -25,6 +25,8 @@ export type {
   CriticalPathResult,
   SimulationStatus,
   BuildEventDTO,
+  SimulationSnapshotDTO,
+  CreateSimulationInput,
   SimulationResultDTO,
   ApiErrorPayload,
   ApiResponse,

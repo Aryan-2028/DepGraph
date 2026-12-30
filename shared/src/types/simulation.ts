@@ -40,6 +40,35 @@ export interface BuildEventDTO {
 }
 
 /**
+ * Snapshot of live module states and scheduling progress inside a simulation run.
+ */
+export interface SimulationSnapshotDTO {
+  status: SimulationStatus;
+  currentStep: number;
+  currentBatchIndex: number;
+  totalBatches: number;
+  totalModules: number;
+  completedCount: number;
+  progressPercent: number;
+  elapsedSimulatedDuration: number;
+  moduleStates: Record<string, ModuleStatus>;
+  failedModuleIds: string[];
+  blockedModuleIds: string[];
+  succeededModuleIds: string[];
+  events: BuildEventDTO[];
+}
+
+/**
+ * Request payload to execute/persist a build simulation run on the backend.
+ */
+export interface CreateSimulationInput {
+  /** Optional module IDs configured to fail when reached during simulation. */
+  injectedFailureModuleIds?: string[];
+  /** Optional pre-stepped client snapshot when saving an interactive run. */
+  snapshot?: SimulationSnapshotDTO;
+}
+
+/**
  * Persisted or live summary of a build simulation run.
  */
 export interface SimulationResultDTO {
@@ -52,6 +81,9 @@ export interface SimulationResultDTO {
   succeededModuleIds: string[];
   failedModuleIds: string[];
   blockedModuleIds: string[];
+  injectedFailureModuleIds: string[];
   elapsedSimulatedDuration: number;
+  moduleStates: Record<string, ModuleStatus>;
   events: BuildEventDTO[];
+  createdAt?: string;
 }
