@@ -20,11 +20,17 @@ import type {
   DependencyEdgeDTO,
   ImpactAnalysisResult,
   ModuleDTO,
+  ModuleStatus,
   NodePosition,
 } from '../../types';
 import { ModuleNode, type ModuleFlowNode, type ModuleHighlightState } from './ModuleNode';
 
-export type GraphHighlightMode = 'none' | 'cycles' | 'impact' | 'critical-path';
+export type GraphHighlightMode =
+  | 'none'
+  | 'cycles'
+  | 'impact'
+  | 'critical-path'
+  | 'simulation';
 
 interface GraphEditorCanvasProps {
   modules: ModuleDTO[];
@@ -35,6 +41,7 @@ interface GraphEditorCanvasProps {
   cycles: CycleDetectionResult | null;
   impact: ImpactAnalysisResult | null;
   criticalPath: CriticalPathResult | null;
+  simulationStates?: Record<string, ModuleStatus>;
   onSelectModule: (moduleId: string | null) => void;
   onSelectEdge: (edgeId: string | null) => void;
   onConnectModules: (sourceModuleId: string, targetModuleId: string) => Promise<void>;
@@ -55,6 +62,7 @@ function InnerGraphCanvas({
   cycles,
   impact,
   criticalPath,
+  simulationStates,
   onSelectModule,
   onSelectEdge,
   onConnectModules,
@@ -107,6 +115,9 @@ function InnerGraphCanvas({
         if (highlightSets.cyclicNodes.has(mod.id)) {
           highlight = 'cyclic';
         }
+      } else if (highlightMode === 'simulation' && simulationStates) {
+        const simState = simulationStates[mod.id] ?? 'pending';
+        highlight = `sim-${simState}` as ModuleHighlightState;
       } else if (highlightMode === 'critical-path' && criticalPath?.isValidDag) {
         highlight = highlightSets.criticalNodes.has(mod.id) ? 'critical' : 'non-critical';
       } else if (highlightMode === 'impact' && impact) {
@@ -129,6 +140,10 @@ function InnerGraphCanvas({
         data: {
           module: mod,
           highlight,
+          simulationStatus:
+            highlightMode === 'simulation' && simulationStates
+              ? (simulationStates[mod.id] ?? 'pending')
+              : undefined,
           inDegree: degrees.inDeg.get(mod.id) ?? 0,
           outDegree: degrees.outDeg.get(mod.id) ?? 0,
         },
@@ -144,6 +159,7 @@ function InnerGraphCanvas({
     highlightSets,
     criticalPath,
     impact,
+    simulationStates,
     setNodes,
   ]);
 
@@ -166,6 +182,16 @@ function InnerGraphCanvas({
       if (highlightMode === 'cycles' && highlightSets.cyclicEdges.has(dep.id)) {
         stroke = '#dc2626';
         strokeWidth = 2.5;
+      } else if (highlightMode === 'simulation' && simulationStates) {
+        const srcState = simulationStates[dep.sourceModuleId];
+        const dstState = simulationStates[dep.targetModuleId];
+        if (srcState === 'failed' || dstState === 'blocked') {
+          stroke = '#dc2626';
+          strokeWidth = 2.25;
+        } else if (srcState === 'success' && (dstState === 'building' || dstState === 'success')) {
+          stroke = '#16a34a';
+          strokeWidth = 2.25;
+        }
       } else if (highlightMode === 'critical-path' && highlightSets.criticalEdges.has(dep.id)) {
         stroke = '#16a34a';
         strokeWidth = 2.75;
@@ -192,7 +218,7 @@ function InnerGraphCanvas({
         },
       };
     });
-  }, [dependencies, selectedEdgeId, highlightMode, highlightSets]);
+  }, [dependencies, selectedEdgeId, highlightMode, highlightSets, simulationStates]);
 
   const handleConnect = (connection: Connection) => {
     const { source, target } = connection;

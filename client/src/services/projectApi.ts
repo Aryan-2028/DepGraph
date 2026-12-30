@@ -3,6 +3,7 @@ import type {
   CreateDependencyInput,
   CreateModuleInput,
   CreateProjectInput,
+  CreateSimulationInput,
   CriticalPathResult,
   CycleDetectionResult,
   DependencyEdgeDTO,
@@ -12,6 +13,7 @@ import type {
   ProjectDTO,
   ProjectGraphDTO,
   ProjectSummaryDTO,
+  SimulationResultDTO,
   UpdateModuleInput,
   UpdateProfileInput,
   UpdateProjectInput,
@@ -112,6 +114,24 @@ export const projectApi = {
 
   getCriticalPath(token: string, projectId: string) {
     return apiRequest<CriticalPathResult>(`/projects/${projectId}/critical-path`, token);
+  },
+
+  listSimulations(token: string, projectId: string) {
+    return apiRequest<SimulationResultDTO[]>(`/projects/${projectId}/simulations`, token);
+  },
+
+  createSimulation(token: string, projectId: string, input: CreateSimulationInput) {
+    return apiRequest<SimulationResultDTO>(`/projects/${projectId}/simulations`, token, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  getSimulation(token: string, projectId: string, simulationId: string) {
+    return apiRequest<SimulationResultDTO>(
+      `/projects/${projectId}/simulations/${simulationId}`,
+      token
+    );
   },
 
   getProfile(token: string) {

@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, GitBranch, Layers, Network, Settings, ShieldAlert, Timer } from 'lucide-react';
+import {
+  ArrowLeft,
+  GitBranch,
+  Layers,
+  Network,
+  Play,
+  Settings,
+  ShieldAlert,
+  Timer,
+} from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BuildOrderPanel } from '../components/analysis/BuildOrderPanel';
 import { CriticalPathPanel } from '../components/analysis/CriticalPathPanel';
@@ -12,9 +21,16 @@ import {
   type GraphHighlightMode,
 } from '../components/graph/GraphEditorCanvas';
 import { ModuleInspectorPanel } from '../components/graph/ModuleInspectorPanel';
+import { BuildSimulatorPanel } from '../components/simulator/BuildSimulatorPanel';
 import { useAuth } from '../context/AuthContext';
 import { ApiClientError } from '../services/apiClient';
 import { projectApi } from '../services/projectApi';
+import {
+  advanceSimulationStep,
+  createInitialSimulationState,
+  toSimulationSnapshot,
+  type SimulationState,
+} from '../utils/simulationController';
 import type {
   BuildOrderAnalysisDTO,
   CriticalPathResult,
@@ -24,6 +40,7 @@ import type {
   ModuleDTO,
   NodePosition,
   ProjectDTO,
+  SimulationResultDTO,
 } from '../types';
 
 type WorkspaceTab =
@@ -32,6 +49,7 @@ type WorkspaceTab =
   | 'cycles'
   | 'impact'
   | 'critical-path'
+  | 'simulator'
   | 'settings';
 
 export function ProjectWorkspacePage() {
@@ -67,6 +85,15 @@ export function ProjectWorkspacePage() {
   const [settingsName, setSettingsName] = useState('');
   const [settingsDesc, setSettingsDesc] = useState('');
 
+  // Build simulator state
+  const [simState, setSimState] = useState<SimulationState>(() =>
+    createInitialSimulationState([])
+  );
+  const [injectedFailureIds, setInjectedFailureIds] = useState<string[]>([]);
+  const [simSpeedMs, setSimSpeedMs] = useState(550);
+  const [simHistory, setSimHistory] = useState<SimulationResultDTO[]>([]);
+  const [savingSim, setSavingSim] = useState(false);
+
   const loadAnalyses = useCallback(async () => {
     if (!token || !projectId) return;
     setLoadingAnalysis(true);
@@ -93,12 +120,17 @@ export function ProjectWorkspacePage() {
     setLoadingGraph(true);
     setError(null);
     try {
-      const graphData = await projectApi.getProjectGraph(token, projectId);
+      const [graphData, simulations] = await Promise.all([
+        projectApi.getProjectGraph(token, projectId),
+        projectApi.listSimulations(token, projectId).catch(() => [] as SimulationResultDTO[]),
+      ]);
       setProject(graphData.project);
       setModules(graphData.modules);
       setDependencies(graphData.dependencies);
       setSettingsName(graphData.project.name);
       setSettingsDesc(graphData.project.description);
+      setSimState(createInitialSimulationState(graphData.modules));
+      setSimHistory(simulations);
       await loadAnalyses();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Failed to load project.');
@@ -110,6 +142,148 @@ export function ProjectWorkspacePage() {
   useEffect(() => {
     void loadGraph();
   }, [loadGraph]);
+
+  // Keep simulation states synchronized if modules list changes while idle
+  useEffect(() => {
+    setSimState((prev) => {
+      if (prev.status !== 'idle') return prev;
+      return createInitialSimulationState(modules);
+    });
+    setInjectedFailureIds((prev) =>
+      prev.filter((id) => modules.some((m) => m.id === id))
+    );
+  }, [modules]);
+
+  // Advance simulation automatically when in 'running' state
+  useEffect(() => {
+    if (simState.status !== 'running' || !buildOrder?.buildPlan) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setSimState((prev) =>
+        advanceSimulationStep(
+          prev,
+          modules,
+          dependencies,
+          buildOrder.buildPlan,
+          new Set(injectedFailureIds)
+        )
+      );
+    }, simSpeedMs);
+
+    return () => window.clearTimeout(timer);
+  }, [simState, simSpeedMs, modules, dependencies, buildOrder, injectedFailureIds]);
+
+  const simSnapshot = useMemo(
+    () => toSimulationSnapshot(simState, buildOrder?.buildPlan ?? null),
+    [simState, buildOrder]
+  );
+
+  const handleToggleInjectedFailure = (moduleId: string) => {
+    if (simState.status !== 'idle') return;
+    setInjectedFailureIds((prev) =>
+      prev.includes(moduleId) ? prev.filter((id) => id !== moduleId) : [...prev, moduleId]
+    );
+  };
+
+  const handleStartSimulation = () => {
+    if (!buildOrder?.buildPlan.canExecute) return;
+    setSimState((prev) =>
+      advanceSimulationStep(
+        prev,
+        modules,
+        dependencies,
+        buildOrder.buildPlan,
+        new Set(injectedFailureIds)
+      )
+    );
+  };
+
+  const handlePauseSimulation = () => {
+    setSimState((prev) => {
+      if (prev.status !== 'running') return prev;
+      const nextStep = prev.currentStep + 1;
+      return {
+        ...prev,
+        status: 'paused',
+        currentStep: nextStep,
+        events: [
+          ...prev.events,
+          {
+            id: `evt-pause-${nextStep}`,
+            step: nextStep,
+            timestamp: new Date().toISOString(),
+            elapsedTime: prev.elapsedSimulatedDuration,
+            type: 'simulation_paused',
+            moduleId: null,
+            moduleName: null,
+            previousStatus: null,
+            newStatus: null,
+            batchIndex: null,
+            message: 'Simulation paused by user.',
+          },
+        ],
+      };
+    });
+  };
+
+  const handleResumeSimulation = () => {
+    if (!buildOrder?.buildPlan.canExecute) return;
+    setSimState((prev) =>
+      prev.status === 'paused'
+        ? advanceSimulationStep(
+            prev,
+            modules,
+            dependencies,
+            buildOrder.buildPlan,
+            new Set(injectedFailureIds)
+          )
+        : prev
+    );
+  };
+
+  const handleStepSimulation = () => {
+    if (!buildOrder?.buildPlan.canExecute) return;
+    setSimState((prev) => {
+      const stepped = advanceSimulationStep(
+        prev,
+        modules,
+        dependencies,
+        buildOrder.buildPlan,
+        new Set(injectedFailureIds)
+      );
+      if (stepped.status === 'running') {
+        return { ...stepped, status: 'paused' };
+      }
+      return stepped;
+    });
+  };
+
+  const handleResetSimulation = () => {
+    setSimState(createInitialSimulationState(modules));
+  };
+
+  const handleSaveSimulationRun = async () => {
+    if (!token || !projectId) return;
+    setSavingSim(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const saved = await projectApi.createSimulation(token, projectId, {
+        injectedFailureModuleIds: injectedFailureIds,
+        snapshot: simSnapshot,
+      });
+      setSimHistory((prev) => [saved, ...prev]);
+      setNotice('Simulation run saved to project history.');
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError ? err.message : 'Failed to save simulation run.'
+      );
+    } finally {
+      setSavingSim(false);
+    }
+  };
 
   const loadImpactForModule = useCallback(
     async (moduleId: string) => {
@@ -316,6 +490,7 @@ export function ProjectWorkspacePage() {
     { id: 'cycles', label: 'Cycle Analysis', icon: ShieldAlert },
     { id: 'impact', label: 'Impact Analysis', icon: GitBranch },
     { id: 'critical-path', label: 'Critical Path', icon: Timer },
+    { id: 'simulator', label: 'Build Simulator', icon: Play },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -402,6 +577,7 @@ export function ProjectWorkspacePage() {
                         ['cycles', 'Cycles'],
                         ['critical-path', 'Critical Path'],
                         ['impact', 'Impact'],
+                        ['simulation', 'Simulation'],
                       ] as const
                     ).map(([mode, label]) => (
                       <button
@@ -431,6 +607,7 @@ export function ProjectWorkspacePage() {
                       cycles={cycles}
                       impact={impact}
                       criticalPath={criticalPath}
+                      simulationStates={simSnapshot.moduleStates}
                       onSelectModule={setSelectedModuleId}
                       onSelectEdge={setSelectedEdgeId}
                       onConnectModules={handleCreateDependency}
@@ -501,6 +678,30 @@ export function ProjectWorkspacePage() {
                 loading={loadingAnalysis}
                 onHighlightCriticalPathInEditor={() => {
                   setHighlightMode('critical-path');
+                  setActiveTab('editor');
+                }}
+              />
+            )}
+
+            {activeTab === 'simulator' && (
+              <BuildSimulatorPanel
+                modules={modules}
+                buildOrder={buildOrder}
+                snapshot={simSnapshot}
+                injectedFailureIds={injectedFailureIds}
+                speedMs={simSpeedMs}
+                history={simHistory}
+                saving={savingSim}
+                onToggleInjectedFailure={handleToggleInjectedFailure}
+                onStart={handleStartSimulation}
+                onPause={handlePauseSimulation}
+                onResume={handleResumeSimulation}
+                onStep={handleStepSimulation}
+                onReset={handleResetSimulation}
+                onChangeSpeed={setSimSpeedMs}
+                onSaveRun={() => void handleSaveSimulationRun()}
+                onViewInEditor={() => {
+                  setHighlightMode('simulation');
                   setActiveTab('editor');
                 }}
               />
