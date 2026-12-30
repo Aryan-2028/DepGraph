@@ -36,7 +36,7 @@ export function LoginPage() {
 
   return (
     <AppShell>
-      <div className="flex-1 flex items-center justify-center px-4 py-12">
+      <div className="flex-1 flex items-center justify-center px-4 py-12 engineering-grid">
         <div className="w-full max-w-md surface-card rounded-lg p-6 space-y-5">
           <div className="space-y-1">
             <h1 className="text-xl font-semibold text-[var(--text-primary)]">

@@ -5,25 +5,33 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #f4f8f5;
+  --bg-canvas: #f3f7f4;
   --bg-surface: #ffffff;
-  --bg-surface-muted: #ecf4ee;
-  --text-primary: #0d1f15;
-  --text-secondary: #41594b;
-  --border-subtle: #cfe0d5;
-  --accent-primary: #1c6341;
-  --accent-hover: #164f34;
+  --bg-surface-elevated: #fafdfb;
+  --bg-surface-muted: #e8f1eb;
+  --text-primary: #0b1912;
+  --text-secondary: #435c4e;
+  --border-subtle: #cadbd0;
+  --border-strong: #9ab9a6;
+  --accent-primary: #1b6541;
+  --accent-hover: #144e32;
+  --grid-line: rgba(27, 101, 65, 0.055);
+  --surface-shadow: 0 1px 2px rgba(10, 26, 17, 0.04), 0 8px 24px rgba(10, 26, 17, 0.03);
 }
 
 .dark {
-  --bg-canvas: #07110c;
-  --bg-surface: #0d1c15;
-  --bg-surface-muted: #12261c;
-  --text-primary: #e6f3eb;
-  --text-secondary: #92b09e;
-  --border-subtle: #1d3629;
+  --bg-canvas: #060b08;
+  --bg-surface: #0b1410;
+  --bg-surface-elevated: #0f1c16;
+  --bg-surface-muted: #12221a;
+  --text-primary: #e6f1eb;
+  --text-secondary: #8ea799;
+  --border-subtle: #1b3125;
+  --border-strong: #2b4e3b;
   --accent-primary: #2f9b64;
-  --accent-hover: #3bb576;
+  --accent-hover: #3aad72;
+  --grid-line: rgba(47, 155, 100, 0.07);
+  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 30px rgba(0, 0, 0, 0.25);
 }
 
 * {
@@ -45,11 +53,25 @@ body {
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--surface-shadow);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.surface-card-interactive:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
 }
 
 .surface-muted {
   background-color: var(--bg-surface-muted);
   border: 1px solid var(--border-subtle);
+}
+
+.engineering-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
 /* React Flow theme integration */

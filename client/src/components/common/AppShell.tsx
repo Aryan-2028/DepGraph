@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { GitFork, LayoutDashboard, LogOut, Menu, Settings, X } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { Footer } from './Footer';
 import { ThemeToggle } from './ThemeToggle';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -15,21 +16,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             <Link
               to={user ? '/dashboard' : '/'}
-              className="flex items-center gap-2 font-semibold text-[var(--text-primary)] tracking-tight"
+              className="flex items-center gap-2.5 font-semibold text-[var(--text-primary)] tracking-tight"
             >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-brand-600 text-white">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-brand-700 text-white border border-brand-500/40">
                 <GitFork className="h-4 w-4" />
               </span>
               <span>DepGraph</span>
             </Link>
 
-            {user && (
+            {user ? (
               <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
                 <NavLink
                   to="/dashboard"
@@ -58,6 +59,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                   Account
                 </NavLink>
               </nav>
+            ) : (
+              <nav className="hidden md:flex items-center gap-4 text-sm" aria-label="Primary">
+                <Link
+                  to="/#architecture"
+                  className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                >
+                  Capabilities
+                </Link>
+                <Link
+                  to="/#developer"
+                  className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                >
+                  Developer
+                </Link>
+              </nav>
             )}
           </div>
 
@@ -66,13 +82,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {user ? (
               <div className="hidden md:flex items-center gap-3">
-                <span className="text-xs text-[var(--text-secondary)] truncate max-w-[180px]">
+                <span className="text-xs font-mono text-[var(--text-secondary)] truncate max-w-[180px]">
                   {user.email}
                 </span>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] transition-colors"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] hover:border-[var(--border-strong)] transition-colors"
                 >
                   <LogOut className="h-4 w-4" />
                   Sign out
@@ -88,7 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex items-center h-9 px-3.5 rounded-md text-sm font-medium bg-brand-600 text-white hover:bg-brand-700 transition-colors"
+                  className="inline-flex items-center h-9 px-3.5 rounded-md text-sm font-medium bg-brand-700 text-white hover:bg-brand-600 transition-colors"
                 >
                   Create account
                 </Link>
@@ -135,6 +151,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : (
               <>
                 <Link
+                  to="/#developer"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-md text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]"
+                >
+                  Meet the Developer
+                </Link>
+                <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
                   className="block px-3 py-2 rounded-md text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]"
@@ -144,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   to="/register"
                   onClick={() => setMobileOpen(false)}
-                  className="block px-3 py-2 rounded-md text-sm font-medium bg-brand-600 text-white"
+                  className="block px-3 py-2 rounded-md text-sm font-medium bg-brand-700 text-white"
                 >
                   Create account
                 </Link>
@@ -156,19 +179,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="flex-1 flex flex-col">{children}</main>
 
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-          <span>DepGraph — Dependency Analysis & Build Simulation Platform</span>
-          <div className="flex items-center gap-4">
-            <Link to="/privacy" className="hover:text-[var(--text-primary)]">
-              Privacy Policy
-            </Link>
-            <Link to="/terms" className="hover:text-[var(--text-primary)]">
-              Terms & Conditions
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
