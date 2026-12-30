@@ -64,6 +64,16 @@ Errors return meaningful HTTP status codes (`400`, `401`, `404`, `409`, `422`, `
 
 ---
 
+## Build Simulations
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `GET` | `/api/projects/:projectId/simulations` | Required | List saved build simulation runs for the project |
+| `POST` | `/api/projects/:projectId/simulations` | Required | Execute or persist a build simulation run with optional `injectedFailureModuleIds` |
+| `GET` | `/api/projects/:projectId/simulations/:simulationId` | Required | Fetch a specific saved simulation run and its event timeline |
+
+---
+
 ## Profile
 
 | Method | Path | Auth | Description |

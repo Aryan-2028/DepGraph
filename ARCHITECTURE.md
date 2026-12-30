@@ -75,7 +75,8 @@ classDiagram
 - **`GraphAnalyzer`**: Composes `BFS`, `DFS`, `CycleDetector`, and `ImpactAnalyzer` to execute traversals, cycle checks, and impact queries.
 - **`BuildPlanner`**: Validates execution readiness via `CycleDetector` and produces ordered batches using `KahnsTopologicalSort` and `BuildScheduler`.
 - **`CriticalPathAnalyzer`**: Computes weighted longest paths, earliest/latest start & finish times, and slack via topological DP.
-- **`BuildEvent`**: Immutable audit record representing state transitions during simulation (used by `BuildSimulator` in Stage 3).
+- **`BuildSimulator`**: Explicit state machine (`idle`, `running`, `paused`, `completed`, `failed`) managing module lifecycle transitions (`pending`, `ready`, `building`, `success`, `failed`, `blocked`), failure injection, BFS downstream blocking, and `BuildEvent` audit records.
+- **`BuildEvent`**: Immutable audit record representing state transitions during simulation.
 
 ---
 
@@ -106,8 +107,9 @@ If **Module B depends on Module A**, DepGraph models the directed edge as:
 
 - **Context Providers**: `ThemeProvider` (system preference + `localStorage` green light/dark theme) and `AuthProvider` (Supabase Auth session lifecycle).
 - **API Services** (`client/src/services/`): `apiClient` attaches the Bearer JWT; `projectApi` exposes typed methods for projects, modules, dependencies, analyses, and profile.
-- **Visual Graph Editor** (`client/src/components/graph/`): `@xyflow/react` renders `ModuleNode` and directed edges (`A -> B`), persists dragged node positions, prevents self-loops/duplicates on connect, and applies analysis highlight overlays (`cycles`, `impact`, `critical-path`).
-- **Analysis Views** (`client/src/components/analysis/`): Render backend-computed `BuildOrderPanel`, `CycleAnalysisPanel`, `ImpactAnalysisPanel`, and `CriticalPathPanel` results without duplicating graph algorithms on the client.
+- **Visual Graph Editor** (`client/src/components/graph/`): `@xyflow/react` renders `ModuleNode` and directed edges (`A -> B`), persists dragged node positions, prevents self-loops/duplicates on connect, and applies analysis or live simulation highlight overlays (`cycles`, `impact`, `critical-path`, `simulation`).
+- **Analysis & Simulator Views** (`client/src/components/analysis/`, `client/src/components/simulator/`): Render backend-computed `BuildOrderPanel`, `CycleAnalysisPanel`, `ImpactAnalysisPanel`, `CriticalPathPanel`, and the interactive `BuildSimulatorPanel`.
+- **Visual Identity & Background**: Deep charcoal/forest-green dark surfaces and crisp light surfaces paired with a `prefers-reduced-motion`-aware `DependencyNetworkBackground` on public landing/404 surfaces.
 
 ---
 

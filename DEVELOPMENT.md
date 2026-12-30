@@ -2,7 +2,7 @@
 
 ## Current Stage
 
-**Stage 2 — Full-Stack Application** (Completed — awaiting explicit user approval to start Stage 3)
+**Stage 3 — Simulation, Polish, and Deployment** (Code & tests complete; Render/Vercel live account deployment pending user platform authorization)
 
 ---
 
@@ -33,39 +33,22 @@
 - [x] Added Supertest API integration tests (`ApiIntegration.test.ts`), Supabase user-client JWT forwarding tests (`SupabaseClient.test.ts`), and React Testing Library UI tests (`ThemeToggle.test.tsx`, `AnalysisPanels.test.tsx`, `DashboardPage.test.tsx`).
 - [x] Added numbered migration `database/migrations/002_grant_authenticated_privileges.sql` granting least-privilege table privileges to `authenticated` while keeping `anon` and `PUBLIC` revoked.
 
----
-
-## Pending Tasks
-
-### Stage 3 — Simulation, Visual Engineering Redesign, Polish, and Deployment
-- **Core Simulation Engine & Persistence**:
-  - Implement `BuildSimulator` state machine (`Idle`, `Running`, `Paused`, `Completed`, `Failed`) and module states (`Pending`, `Ready`, `Building`, `Success`, `Failed`, `Blocked`).
-  - Implement parallel execution batch stepping, start/pause/resume/step/reset, module failure injection, downstream failure propagation & blocking (allowing independent branches to proceed), execution timeline (`BuildEvent`), and build progress tracking.
-  - Implement simulation persistence endpoints (`POST /api/projects/:projectId/simulations`, `GET /api/projects/:projectId/simulations/:simulationId`) and Supabase repository (`SupabaseSimulationRepository`) with RLS.
-- **Visual Engineering Redesign (Retaining Green Identity & De-AI-ified Tool Aesthetic)**:
-  - Upgrade surface hierarchy across both dark (deep charcoal, near-black, forest-green accents) and light themes consistently across Landing, Dashboard, Project Workspace, Graph Editor, Analysis Panels, Account Settings, Auth pages, and Footer.
-  - Build a lightweight, `prefers-reduced-motion`-aware engineering background canvas/SVG system (connected graph nodes, fine dependency edges, subtle pulses, hover node/edge illumination) applied selectively to Landing/hero/section backgrounds without cluttering the Graph Editor or hurting readability/CPU.
-  - Add restrained engineering micro-interactions (border/elevation hover highlights, nav indicators, node responses, smooth section/tab/simulation transitions).
-  - Add a "Meet the Developer" profile section on the Landing page for **Aryan Mahendru** (Electrical Engineering Student, Punjab Engineering College, Chandigarh; GitHub `https://github.com/Aryan-2028/`, LinkedIn `https://www.linkedin.com/in/aryan-mahendru-324433215`).
-  - Implement a complete, consistent application Footer (DepGraph branding, short description, product navigation, documentation link, GitHub repo link, Meet the Developer anchor, Privacy Policy, Terms & Conditions, copyright).
-- **SEO, Assets, Testing, & Live Deployment**:
-  - Add custom 404 page, SEO metadata, favicon, Open Graph image, `robots.txt`, `sitemap.xml`, and finalized legal/README/architecture docs.
-  - Add comprehensive unit, API integration, and frontend interaction tests for `BuildSimulator`, failure propagation, and UI flows.
-  - Configure and verify live production deployment on Vercel (frontend), Render (backend), and Supabase (auth & PostgreSQL).
+### Stage 3 — Simulation, Visual Redesign, SEO, & Deployment Config
+- [x] Implemented `BuildSimulator` state machine (`idle`, `running`, `paused`, `completed`, `failed`) and module states (`pending`, `ready`, `building`, `success`, `failed`, `blocked`) with step-by-step execution, failure injection, BFS downstream blocking, and independent branch continuation.
+- [x] Added simulation persistence repository (`SupabaseSimulationRepository`), `SimulationService`, `SimulationController`, Zod validation schemas, and REST routes (`GET /simulations`, `POST /simulations`, `GET /simulations/:simulationId`).
+- [x] Built `BuildSimulatorPanel` UI with start/pause/resume/step/reset, step interval speed selector, failure injection toggles, progress bar, execution timeline, saved run history, and live simulation state overlay on the React Flow graph editor.
+- [x] Executed engineering visual redesign (deep charcoal/forest-green dark theme + architectural light theme, subtle surface elevation, restrained hover transitions).
+- [x] Added lightweight `prefers-reduced-motion`-aware `DependencyNetworkBackground` on hero/auth/404 surfaces.
+- [x] Added "Meet the Developer" section on `LandingPage` for Aryan Mahendru (Electrical Engineering Student, Punjab Engineering College, Chandigarh) with verified GitHub and LinkedIn links.
+- [x] Implemented complete `Footer` across the application with product, documentation, GitHub, developer, legal links, and copyright.
+- [x] Added custom `NotFoundPage` (404), SEO/OG meta tags (`index.html`), `favicon.svg`, `og-image.svg`, `robots.txt`, and `sitemap.xml`.
+- [x] Added `BuildSimulator.test.ts`, simulation API integration tests, `BuildSimulatorPanel.test.tsx`, and `LandingAndFooter.test.tsx`.
+- [x] Added `vercel.json` and `render.yaml` deployment configurations and multi-origin CORS support.
 
 ---
 
-## Important Development Decisions
+## Remaining Manual Deployment Steps (Requires User Platform Accounts)
 
-1. **Defense-in-Depth Ownership Isolation**: Backend repositories query PostgreSQL with a user-scoped Supabase JWT client (`createSupabaseUserClient`) so RLS enforces ownership at the DB layer, while `ProjectService.ensureOwnedProject` also explicitly verifies `project.userId === auth.userId` and returns `404` on mismatch to avoid ID enumeration.
-2. **Authoritative Backend Algorithms**: React Flow (`@xyflow/react`) is restricted strictly to canvas rendering and user interactions; topological sort, Tarjan's SCC, BFS impact analysis, and critical path are executed exclusively on the Express backend.
-3. **Sample Data Isolation**: `DashboardPage` separates `isSample: true` projects from user projects and computes workspace statistics exclusively over non-sample projects.
-4. **Dependency Injection in `createApp`**: `createApp(deps?)` accepts optional repository and auth middleware overrides so Supertest integration tests run deterministically in CI/local environments without mutating production Supabase tables.
-5. **Sample Graph Critical Path**: In the 7-module sample project, `core-utils (3s) -> db-client (5s) -> api-gateway (6s) -> web-frontend (7s)` yields the true weighted critical path of `21s`.
-
----
-
-## Known Issues / Notes
-
-- `BuildSimulator` execution engine and `/simulations` endpoints are intentionally scoped for Stage 3.
-- Live end-to-end verification against the deployed Supabase + Render + Vercel stack will be executed in Stage 3 (local server & client tests pass against deterministic test harnesses).
+1. Deploy backend via Render using `render.yaml` and set `CORS_ORIGIN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+2. Deploy frontend via Vercel using `vercel.json` and set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+3. Add the Vercel production URL to Supabase Auth Redirect URLs and verify live sign-up, login, graph editing, analysis, and simulation runs.
