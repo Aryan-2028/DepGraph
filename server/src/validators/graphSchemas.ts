@@ -16,6 +16,11 @@ export const dependencyRouteParamsSchema = z.object({
   dependencyId: uuidSchema,
 });
 
+export const simulationRouteParamsSchema = z.object({
+  projectId: uuidSchema,
+  simulationId: uuidSchema,
+});
+
 export const createProjectSchema = z.object({
   name: z
     .string()
@@ -129,3 +134,60 @@ export const updateProfileSchema = z.object({
     .min(1, 'Display name cannot be empty.')
     .max(80, 'Display name cannot exceed 80 characters.'),
 });
+
+const simulationStatusSchema = z.enum([
+  'idle',
+  'running',
+  'paused',
+  'completed',
+  'failed',
+]);
+
+const buildEventSchema = z.object({
+  id: z.string(),
+  step: z.number().int().min(0),
+  timestamp: z.string(),
+  elapsedTime: z.number().min(0),
+  type: z.enum([
+    'simulation_started',
+    'simulation_paused',
+    'simulation_resumed',
+    'simulation_reset',
+    'simulation_completed',
+    'simulation_failed',
+    'batch_started',
+    'module_ready',
+    'module_building',
+    'module_succeeded',
+    'module_failed',
+    'module_blocked',
+  ]),
+  moduleId: z.string().nullable(),
+  moduleName: z.string().nullable(),
+  previousStatus: moduleStatusSchema.nullable(),
+  newStatus: moduleStatusSchema.nullable(),
+  batchIndex: z.number().int().nullable(),
+  message: z.string(),
+});
+
+export const createSimulationSchema = z.object({
+  injectedFailureModuleIds: z.array(uuidSchema).optional(),
+  snapshot: z
+    .object({
+      status: simulationStatusSchema,
+      currentStep: z.number().int().min(0),
+      currentBatchIndex: z.number().int().min(0),
+      totalBatches: z.number().int().min(0),
+      totalModules: z.number().int().min(0),
+      completedCount: z.number().int().min(0),
+      progressPercent: z.number().min(0).max(100),
+      elapsedSimulatedDuration: z.number().min(0),
+      moduleStates: z.record(uuidSchema, moduleStatusSchema),
+      failedModuleIds: z.array(uuidSchema),
+      blockedModuleIds: z.array(uuidSchema),
+      succeededModuleIds: z.array(uuidSchema),
+      events: z.array(buildEventSchema),
+    })
+    .optional(),
+});
+

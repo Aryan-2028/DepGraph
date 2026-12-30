@@ -7,6 +7,7 @@ import type {
   ProfileDTO,
   ProjectDTO,
   ProjectSummaryDTO,
+  SimulationResultDTO,
   UpdateModuleInput,
   UpdateProfileInput,
   UpdateProjectInput,
@@ -75,3 +76,22 @@ export interface IProfileRepository {
   getOwnProfile(auth: AuthContext): Promise<ProfileDTO>;
   updateOwnProfile(auth: AuthContext, input: UpdateProfileInput): Promise<ProfileDTO>;
 }
+
+export interface CreateSimulationRecordInput {
+  projectId: string;
+  status: SimulationResultDTO['status'];
+  startedAt: string | null;
+  completedAt: string | null;
+  results: Omit<SimulationResultDTO, 'id' | 'projectId' | 'status' | 'startedAt' | 'completedAt' | 'createdAt'>;
+}
+
+export interface ISimulationRepository {
+  listByProject(auth: AuthContext, projectId: string): Promise<SimulationResultDTO[]>;
+  findById(
+    auth: AuthContext,
+    projectId: string,
+    simulationId: string
+  ): Promise<SimulationResultDTO | null>;
+  create(auth: AuthContext, input: CreateSimulationRecordInput): Promise<SimulationResultDTO>;
+}
+

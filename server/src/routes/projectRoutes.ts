@@ -1,14 +1,17 @@
 import { Router, type RequestHandler } from 'express';
 import type { AnalysisController } from '../controllers/AnalysisController.js';
 import type { ProjectController } from '../controllers/ProjectController.js';
+import type { SimulationController } from '../controllers/SimulationController.js';
 import { validateBody, validateParams } from '../middleware/validate.js';
 import {
   createDependencySchema,
   createModuleSchema,
   createProjectSchema,
+  createSimulationSchema,
   dependencyRouteParamsSchema,
   moduleRouteParamsSchema,
   projectIdParamsSchema,
+  simulationRouteParamsSchema,
   updateModuleSchema,
   updateProjectSchema,
 } from '../validators/graphSchemas.js';
@@ -16,7 +19,8 @@ import {
 export function createProjectRouter(
   authMiddleware: RequestHandler,
   projectController: ProjectController,
-  analysisController: AnalysisController
+  analysisController: AnalysisController,
+  simulationController: SimulationController
 ): Router {
   const router = Router();
 
@@ -96,6 +100,24 @@ export function createProjectRouter(
     '/:projectId/critical-path',
     validateParams(projectIdParamsSchema),
     analysisController.getCriticalPath
+  );
+
+  // Build Simulations
+  router.get(
+    '/:projectId/simulations',
+    validateParams(projectIdParamsSchema),
+    simulationController.listSimulations
+  );
+  router.post(
+    '/:projectId/simulations',
+    validateParams(projectIdParamsSchema),
+    validateBody(createSimulationSchema),
+    simulationController.createSimulation
+  );
+  router.get(
+    '/:projectId/simulations/:simulationId',
+    validateParams(simulationRouteParamsSchema),
+    simulationController.getSimulation
   );
 
   return router;
