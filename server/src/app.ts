@@ -1,9 +1,43 @@
 import cors from 'cors';
-import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import express, {
+  type Express,
+  type NextFunction,
+  type Request,
+  type RequestHandler,
+  type Response,
+} from 'express';
 import { isSupabaseServerConfigured, serverEnv } from './config/env.js';
+import { AnalysisController } from './controllers/AnalysisController.js';
+import { ProfileController } from './controllers/ProfileController.js';
+import { ProjectController } from './controllers/ProjectController.js';
+import type {
+  IDependencyRepository,
+  IModuleRepository,
+  IProfileRepository,
+  IProjectRepository,
+} from './interfaces/IRepositories.js';
+import { requireAuth } from './middleware/auth.js';
+import { ValidationError } from './models/ApiErrors.js';
 import { GraphDomainError } from './models/GraphErrors.js';
+import { SupabaseDependencyRepository } from './repositories/SupabaseDependencyRepository.js';
+import { SupabaseModuleRepository } from './repositories/SupabaseModuleRepository.js';
+import { SupabaseProfileRepository } from './repositories/SupabaseProfileRepository.js';
+import { SupabaseProjectRepository } from './repositories/SupabaseProjectRepository.js';
+import { createProfileRouter } from './routes/profileRoutes.js';
+import { createProjectRouter } from './routes/projectRoutes.js';
+import { AnalysisService } from './services/AnalysisService.js';
+import { ProfileService } from './services/ProfileService.js';
+import { ProjectService } from './services/ProjectService.js';
 
-export function createApp(): Express {
+export interface AppDependencies {
+  authMiddleware?: RequestHandler;
+  projectRepo?: IProjectRepository;
+  moduleRepo?: IModuleRepository;
+  dependencyRepo?: IDependencyRepository;
+  profileRepo?: IProfileRepository;
+}
+
+export function createApp(deps?: AppDependencies): Express {
   const app = express();
 
   app.use(
@@ -25,7 +59,49 @@ export function createApp(): Express {
     });
   });
 
+  const authMiddleware = deps?.authMiddleware ?? requireAuth;
+  const projectRepo = deps?.projectRepo ?? new SupabaseProjectRepository();
+  const moduleRepo = deps?.moduleRepo ?? new SupabaseModuleRepository();
+  const dependencyRepo = deps?.dependencyRepo ?? new SupabaseDependencyRepository();
+  const profileRepo = deps?.profileRepo ?? new SupabaseProfileRepository();
+
+  const projectService = new ProjectService(projectRepo, moduleRepo, dependencyRepo);
+  const analysisService = new AnalysisService(projectService);
+  const profileService = new ProfileService(profileRepo);
+
+  const projectController = new ProjectController(projectService);
+  const analysisController = new AnalysisController(analysisService);
+  const profileController = new ProfileController(profileService);
+
+  app.use(
+    '/api/projects',
+    createProjectRouter(authMiddleware, projectController, analysisController)
+  );
+  app.use('/api/profile', createProfileRouter(authMiddleware, profileController));
+
+  app.use((_req: Request, res: Response) => {
+    res.status(404).json({
+      success: false,
+      error: {
+        code: 'ROUTE_NOT_FOUND',
+        message: 'Requested API endpoint does not exist.',
+      },
+    });
+  });
+
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof ValidationError) {
+      res.status(err.statusCode).json({
+        success: false,
+        error: {
+          code: err.code,
+          message: err.message,
+          details: err.details,
+        },
+      });
+      return;
+    }
+
     if (err instanceof GraphDomainError) {
       res.status(err.statusCode).json({
         success: false,
