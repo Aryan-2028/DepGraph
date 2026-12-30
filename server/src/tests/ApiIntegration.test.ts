@@ -7,6 +7,7 @@ import type {
   ProfileDTO,
   ProjectDTO,
   ProjectSummaryDTO,
+  SimulationResultDTO,
   UpdateModuleInput,
   UpdateProfileInput,
   UpdateProjectInput,
@@ -18,10 +19,12 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import type {
   AuthContext,
+  CreateSimulationRecordInput,
   IDependencyRepository,
   IModuleRepository,
   IProfileRepository,
   IProjectRepository,
+  ISimulationRepository,
 } from '../interfaces/IRepositories.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { ConflictError } from '../models/ApiErrors.js';
@@ -31,6 +34,7 @@ class InMemoryStore {
   modules = new Map<string, ModuleDTO>();
   dependencies = new Map<string, DependencyEdgeDTO>();
   profiles = new Map<string, ProfileDTO>();
+  simulations = new Map<string, SimulationResultDTO>();
 }
 
 function createInMemoryRepos(store: InMemoryStore) {
@@ -255,7 +259,37 @@ function createInMemoryRepos(store: InMemoryStore) {
     },
   };
 
-  return { projectRepo, moduleRepo, dependencyRepo, profileRepo };
+  const simulationRepo: ISimulationRepository = {
+    async listByProject(_auth: AuthContext, projectId: string): Promise<SimulationResultDTO[]> {
+      return Array.from(store.simulations.values()).filter((s) => s.projectId === projectId);
+    },
+    async findById(
+      _auth: AuthContext,
+      projectId: string,
+      simulationId: string
+    ): Promise<SimulationResultDTO | null> {
+      const sim = store.simulations.get(simulationId);
+      return sim && sim.projectId === projectId ? sim : null;
+    },
+    async create(
+      _auth: AuthContext,
+      input: CreateSimulationRecordInput
+    ): Promise<SimulationResultDTO> {
+      const created: SimulationResultDTO = {
+        id: randomUUID(),
+        projectId: input.projectId,
+        status: input.status,
+        startedAt: input.startedAt,
+        completedAt: input.completedAt,
+        createdAt: new Date().toISOString(),
+        ...input.results,
+      };
+      store.simulations.set(created.id, created);
+      return created;
+    },
+  };
+
+  return { projectRepo, moduleRepo, dependencyRepo, profileRepo, simulationRepo };
 }
 
 function testAuthMiddleware(req: Request, res: Response, next: NextFunction): void {
@@ -490,5 +524,49 @@ describe('DepGraph REST API Integration', () => {
       .send({ displayName: 'Alice Stark' });
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.data.displayName).toBe('Alice Stark');
+  });
+
+  it('executes, persists, retrieves, and isolates build simulations with failure propagation', async () => {
+    const app = setupTestApp();
+    const sampleRes = await request(app)
+      .post('/api/projects/sample')
+      .set('Authorization', 'Bearer token-user-a');
+    const projectId = sampleRes.body.data.project.id as string;
+    const dbClient = sampleRes.body.data.modules.find(
+      (m: ModuleDTO) => m.name === 'db-client'
+    ) as ModuleDTO;
+
+    const createSimRes = await request(app)
+      .post(`/api/projects/${projectId}/simulations`)
+      .set('Authorization', 'Bearer token-user-a')
+      .send({ injectedFailureModuleIds: [dbClient.id] });
+
+    expect(createSimRes.status).toBe(201);
+    expect(createSimRes.body.data.status).toBe('failed');
+    expect(createSimRes.body.data.failedModuleIds).toEqual([dbClient.id]);
+    // api-gateway, worker-queue, web-frontend are downstream of db-client -> blocked
+    expect(createSimRes.body.data.blockedModuleIds).toHaveLength(3);
+    // shared-types, core-utils, auth-sdk succeed
+    expect(createSimRes.body.data.succeededModuleIds).toHaveLength(3);
+
+    const simId = createSimRes.body.data.id as string;
+
+    const listRes = await request(app)
+      .get(`/api/projects/${projectId}/simulations`)
+      .set('Authorization', 'Bearer token-user-a');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.data).toHaveLength(1);
+
+    const getRes = await request(app)
+      .get(`/api/projects/${projectId}/simulations/${simId}`)
+      .set('Authorization', 'Bearer token-user-a');
+    expect(getRes.status).toBe(200);
+    expect(getRes.body.data.id).toBe(simId);
+
+    // User B cannot access User A's simulation
+    const getB = await request(app)
+      .get(`/api/projects/${projectId}/simulations/${simId}`)
+      .set('Authorization', 'Bearer token-user-b');
+    expect(getB.status).toBe(404);
   });
 });
