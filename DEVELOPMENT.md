@@ -37,11 +37,21 @@
 
 ## Pending Tasks
 
-### Stage 3 — Simulation, Polish, and Deployment
-- Implement `BuildSimulator` state machine (`Idle`, `Running`, `Paused`, `Completed`, `Failed`) and module states (`Pending`, `Ready`, `Building`, `Success`, `Failed`, `Blocked`).
-- Implement parallel execution batch stepping, start/pause/resume/reset, module failure injection, downstream blocking, execution timeline, and simulation persistence endpoints (`POST /api/projects/:projectId/simulations`, `GET /api/projects/:projectId/simulations/:simulationId`).
-- Complete Stage 3 UI/UX polish: micro-interactions, responsive refinements, custom 404 page, SEO metadata, favicon & Open Graph assets, `robots.txt`, `sitemap.xml`, and finalized legal/README docs.
-- Configure and verify live deployment on Vercel (frontend), Render (backend), and Supabase (auth & PostgreSQL).
+### Stage 3 — Simulation, Visual Engineering Redesign, Polish, and Deployment
+- **Core Simulation Engine & Persistence**:
+  - Implement `BuildSimulator` state machine (`Idle`, `Running`, `Paused`, `Completed`, `Failed`) and module states (`Pending`, `Ready`, `Building`, `Success`, `Failed`, `Blocked`).
+  - Implement parallel execution batch stepping, start/pause/resume/step/reset, module failure injection, downstream failure propagation & blocking (allowing independent branches to proceed), execution timeline (`BuildEvent`), and build progress tracking.
+  - Implement simulation persistence endpoints (`POST /api/projects/:projectId/simulations`, `GET /api/projects/:projectId/simulations/:simulationId`) and Supabase repository (`SupabaseSimulationRepository`) with RLS.
+- **Visual Engineering Redesign (Retaining Green Identity & De-AI-ified Tool Aesthetic)**:
+  - Upgrade surface hierarchy across both dark (deep charcoal, near-black, forest-green accents) and light themes consistently across Landing, Dashboard, Project Workspace, Graph Editor, Analysis Panels, Account Settings, Auth pages, and Footer.
+  - Build a lightweight, `prefers-reduced-motion`-aware engineering background canvas/SVG system (connected graph nodes, fine dependency edges, subtle pulses, hover node/edge illumination) applied selectively to Landing/hero/section backgrounds without cluttering the Graph Editor or hurting readability/CPU.
+  - Add restrained engineering micro-interactions (border/elevation hover highlights, nav indicators, node responses, smooth section/tab/simulation transitions).
+  - Add a "Meet the Developer" profile section on the Landing page for **Aryan Mahendru** (Electrical Engineering Student, Punjab Engineering College, Chandigarh; GitHub `https://github.com/Aryan-2028/`, LinkedIn `https://www.linkedin.com/in/aryan-mahendru-324433215`).
+  - Implement a complete, consistent application Footer (DepGraph branding, short description, product navigation, documentation link, GitHub repo link, Meet the Developer anchor, Privacy Policy, Terms & Conditions, copyright).
+- **SEO, Assets, Testing, & Live Deployment**:
+  - Add custom 404 page, SEO metadata, favicon, Open Graph image, `robots.txt`, `sitemap.xml`, and finalized legal/README/architecture docs.
+  - Add comprehensive unit, API integration, and frontend interaction tests for `BuildSimulator`, failure propagation, and UI flows.
+  - Configure and verify live production deployment on Vercel (frontend), Render (backend), and Supabase (auth & PostgreSQL).
 
 ---
 
