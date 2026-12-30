@@ -117,3 +117,12 @@ export interface CriticalPathResult {
   assumptions: string[];
   timings: Record<string, ModuleScheduleTiming>;
 }
+
+/**
+ * Combined topological sort + parallel batch build plan returned by GET /build-order.
+ */
+export interface BuildOrderAnalysisDTO {
+  topologicalOrder: TopologicalOrderResult;
+  buildPlan: BuildPlanResult;
+}
+

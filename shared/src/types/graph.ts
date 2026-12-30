@@ -87,3 +87,27 @@ export interface UpdateProjectInput {
   name?: string;
   description?: string;
 }
+
+export interface ProjectSummaryDTO extends ProjectDTO {
+  moduleCount: number;
+  dependencyCount: number;
+}
+
+export interface ProjectGraphDTO {
+  project: ProjectDTO;
+  modules: ModuleDTO[];
+  dependencies: DependencyEdgeDTO[];
+}
+
+export interface ProfileDTO {
+  id: string;
+  displayName: string;
+  email: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateProfileInput {
+  displayName: string;
+}
+
