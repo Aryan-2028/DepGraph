@@ -315,12 +315,17 @@ describe('DepGraph REST API Integration', () => {
     const app = setupTestApp();
     const authHeader = 'Bearer token-user-a';
 
-    // Create project
+    // Create project (ignoring any spoofed userId in request body)
     const projRes = await request(app)
       .post('/api/projects')
       .set('Authorization', authHeader)
-      .send({ name: 'Backend Monorepo', description: 'API modules' });
+      .send({
+        name: 'Backend Monorepo',
+        description: 'API modules',
+        userId: '22222222-2222-4222-8222-222222222222',
+      });
     expect(projRes.status).toBe(201);
+    expect(projRes.body.data.userId).toBe('11111111-1111-4111-8111-111111111111');
     const projectId = projRes.body.data.id as string;
 
     // Create modules: core(2) -> auth(4) -> api(6)

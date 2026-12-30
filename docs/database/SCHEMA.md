@@ -2,7 +2,9 @@
 
 ## 1. Overview
 
-DepGraph stores relational data in Supabase PostgreSQL. All schema definitions are version-controlled in `database/migrations/001_initial_schema.sql`.
+DepGraph stores relational data in Supabase PostgreSQL. All schema definitions are version-controlled in `database/migrations/`:
+- `001_initial_schema.sql`: Tables, constraints, indexes, triggers, and Row Level Security (RLS) policies.
+- `002_grant_authenticated_privileges.sql`: Schema usage and least-privilege table `GRANT` permissions for the `authenticated` role (while keeping `anon` and `PUBLIC` revoked).
 
 ---
 
@@ -91,12 +93,14 @@ Stores historical build simulation runs and JSONB event logs.
 
 ---
 
-## 4. Row Level Security (RLS)
+## 4. Row Level Security (RLS) & Table Privileges
+
+Table privileges are granted explicitly to the `authenticated` role (`002_grant_authenticated_privileges.sql`) and revoked from `anon` and `PUBLIC`.
 
 RLS is enabled on all five tables:
-- `profiles`: Users may select, insert, and update only where `auth.uid() = id`.
-- `projects`: Users may select, insert, update, and delete only where `auth.uid() = user_id`.
-- `modules`, `dependencies`, `simulations`: Users may only access rows whose parent `project_id` belongs to `auth.uid()` (`EXISTS (SELECT 1 FROM public.projects p WHERE p.id = ... AND p.user_id = auth.uid())`).
+- `profiles` (`SELECT, INSERT, UPDATE` granted): Users may select, insert, and update only where `auth.uid() = id`.
+- `projects` (`SELECT, INSERT, UPDATE, DELETE` granted): Users may select, insert, update, and delete only where `auth.uid() = user_id`.
+- `modules` (`SELECT, INSERT, UPDATE, DELETE` granted), `dependencies` (`SELECT, INSERT, DELETE` granted), `simulations` (`SELECT, INSERT, UPDATE, DELETE` granted): Users may only access rows whose parent `project_id` belongs to `auth.uid()` (`EXISTS (SELECT 1 FROM public.projects p WHERE p.id = ... AND p.user_id = auth.uid())`).
 
 ---
 

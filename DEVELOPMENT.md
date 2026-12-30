@@ -30,7 +30,8 @@
 - [x] Built authenticated pages: `DashboardPage` (user stats excluding sample projects), `AccountSettingsPage`, and `ProjectWorkspacePage`.
 - [x] Built React Flow visual graph editor (`GraphEditorCanvas`, `ModuleNode`, `ModuleInspectorPanel`) supporting node creation/editing/deletion, edge creation/deletion, drag position persistence, fit view, zoom/pan, and visual overlays for cycles, impact, and critical path.
 - [x] Built backend-driven analysis views: `BuildOrderPanel`, `CycleAnalysisPanel`, `ImpactAnalysisPanel`, `CriticalPathPanel`.
-- [x] Added Supertest API integration tests (`ApiIntegration.test.ts`) and React Testing Library UI tests (`ThemeToggle.test.tsx`, `AnalysisPanels.test.tsx`, `DashboardPage.test.tsx`).
+- [x] Added Supertest API integration tests (`ApiIntegration.test.ts`), Supabase user-client JWT forwarding tests (`SupabaseClient.test.ts`), and React Testing Library UI tests (`ThemeToggle.test.tsx`, `AnalysisPanels.test.tsx`, `DashboardPage.test.tsx`).
+- [x] Added numbered migration `database/migrations/002_grant_authenticated_privileges.sql` granting least-privilege table privileges to `authenticated` while keeping `anon` and `PUBLIC` revoked.
 
 ---
 
