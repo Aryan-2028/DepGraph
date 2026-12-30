@@ -92,13 +92,22 @@ If **Module B depends on Module A**, DepGraph models the directed edge as:
 
 ---
 
-## 4. Backend Layering (Stage 2 Target)
+## 4. Backend Layering
 
-- **Routes**: Map HTTP verbs & URLs to middleware and controllers.
-- **Middleware**: `requireAuth` verifies Supabase JWTs; validation middleware validates params/bodies with Zod.
-- **Controllers**: Parse validated input, call services, return `ApiResponse<T>`.
-- **Services**: Load `DependencyGraph` from repositories, execute domain mutations or graph analysis classes, and return DTOs.
-- **Repositories**: Execute parameterized Supabase PostgreSQL queries under the caller's authenticated context (enforcing RLS).
+- **Routes** (`server/src/routes/`): Map HTTP verbs & URLs to auth middleware, Zod validators, and controllers.
+- **Middleware** (`server/src/middleware/`): `requireAuth` verifies Supabase JWTs; `validateBody` / `validateParams` enforce Zod schemas.
+- **Controllers** (`server/src/controllers/`): Parse validated input, call services, return `ApiResponse<T>`.
+- **Services** (`server/src/services/`): Verify ownership, instantiate `DependencyGraph` / `Module` to enforce graph invariants, invoke `GraphAnalyzer`, `BuildPlanner`, and `CriticalPathAnalyzer`, and delegate persistence to repositories.
+- **Repositories** (`server/src/repositories/`): Execute Supabase PostgreSQL queries under the caller's authenticated context (`createSupabaseUserClient`), enforcing RLS.
+
+---
+
+## 5. Frontend Architecture (`client/src/`)
+
+- **Context Providers**: `ThemeProvider` (system preference + `localStorage` green light/dark theme) and `AuthProvider` (Supabase Auth session lifecycle).
+- **API Services** (`client/src/services/`): `apiClient` attaches the Bearer JWT; `projectApi` exposes typed methods for projects, modules, dependencies, analyses, and profile.
+- **Visual Graph Editor** (`client/src/components/graph/`): `@xyflow/react` renders `ModuleNode` and directed edges (`A -> B`), persists dragged node positions, prevents self-loops/duplicates on connect, and applies analysis highlight overlays (`cycles`, `impact`, `critical-path`).
+- **Analysis Views** (`client/src/components/analysis/`): Render backend-computed `BuildOrderPanel`, `CycleAnalysisPanel`, `ImpactAnalysisPanel`, and `CriticalPathPanel` results without duplicating graph algorithms on the client.
 
 ---
 
