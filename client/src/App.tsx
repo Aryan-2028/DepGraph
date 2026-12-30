@@ -1,27 +1,41 @@
-import { isSupabaseConfigured } from './config/env';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { AccountSettingsPage } from './pages/AccountSettingsPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { LandingPage } from './pages/LandingPage';
+import { LoginPage } from './pages/LoginPage';
+import { PasswordResetPage } from './pages/PasswordResetPage';
+import { PrivacyPage } from './pages/PrivacyPage';
+import { ProjectWorkspacePage } from './pages/ProjectWorkspacePage';
+import { RegisterPage } from './pages/RegisterPage';
+import { TermsPage } from './pages/TermsPage';
 
-/**
- * Stage 1 foundation shell.
- * Full application views, authentication screens, and the React Flow graph editor
- * will be built in Stage 2.
- */
 export function App() {
-  const supabaseReady = isSupabaseConfigured();
-
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <section className="max-w-lg w-full rounded-lg border border-brand-200 dark:border-brand-800 bg-white dark:bg-brand-950 p-6 space-y-3">
-        <h1 className="text-xl font-semibold text-brand-900 dark:text-brand-100">
-          DepGraph — Stage 1 Foundation
-        </h1>
-        <p className="text-sm text-brand-700 dark:text-brand-300">
-          Core graph engine, manual dependency algorithms, PostgreSQL schema, and TypeScript workspace are initialized.
-        </p>
-        <p className="text-xs text-brand-600 dark:text-brand-400">
-          Supabase client configuration: {supabaseReady ? 'Configured' : 'Pending environment variables'}
-        </p>
-      </section>
-    </main>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/reset-password" element={<PasswordResetPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/projects/:projectId" element={<ProjectWorkspacePage />} />
+              <Route path="/settings" element={<AccountSettingsPage />} />
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
